@@ -2,28 +2,28 @@
 
 Drag-and-drop Kanban board for task management with columns.
 
-## Cara Pakai
+## How to Use
 
-**Langkah 1:** Buka file `index.html` di browser.
+**Step 1:** Open `index.html` in your browser.
 
-**Langkah 2:** Tutorial onboarding muncul pertama kali. Klik **Open Board**.
+**Step 2:** An onboarding tutorial appears on first visit. Click **Open Board**.
 
-**Langkah 3:** Ada 3 kolom: **To Do**, **In Progress**, **Done**.
+**Step 3:** There are 3 columns: **To Do**, **In Progress**, **Done**.
 
-**Langkah 4:** Klik **+ Add Card** di kolom manapun.
+**Step 4:** Click **+ Add Card** in any column.
 
-**Langkah 5:** Isi title, description, dan pilih priority (Normal/Urgent/Low).
+**Step 5:** Fill in the title, description, and select priority (Normal/Urgent/Low).
 
-**Langkah 6:** Klik **Add** buat simpan kartu.
+**Step 6:** Click **Add** to save the card.
 
-**Langkah 7:** Drag and drop kartu antar kolom buat update status.
+**Step 7:** Drag and drop cards between columns to update their status.
 
-**Langkah 8:** Kartu berwarna: Urgent=merah, Normal=hijau, Low=biru.
+**Step 8:** Card colors indicate priority: Urgent = red, Normal = green, Low = blue.
 
 ## Features
 - 3 columns (To Do / In Progress / Done)
-- Drag & drop cards
-- Priority tags
+- Drag & drop cards between columns
+- Priority tags with color coding
 - Card descriptions
 - LocalStorage persistence
 
