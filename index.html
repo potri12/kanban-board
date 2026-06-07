@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Kanban Board</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:#0f0f23;color:#e0e0e0;min-height:100vh}
+.onboard{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);z-index:1000;display:flex;justify-content:center;align-items:center}
+.onboard.hide{display:none}
+.ob{background:#1a1a3e;border-radius:20px;padding:40px;max-width:480px;width:90%;text-align:center}
+.ob h2{color:#6c5ce7;font-size:28px;margin-bottom:8px}
+.ob .steps{margin:25px 0;text-align:left;display:flex;flex-direction:column;gap:18px}
+.ob .s{display:flex;gap:14px;align-items:flex-start}
+.ob .s .n{width:32px;height:32px;border-radius:50%;background:#6c5ce7;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.ob .s h4{font-size:14px;margin-bottom:2px}
+.ob .s p{font-size:12px;color:#888;line-height:1.5}
+.ob button{padding:14px 40px;border:none;border-radius:10px;background:#6c5ce7;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.ob .skip{color:#555;font-size:12px;cursor:pointer;margin-top:12px;display:inline-block}
+.app{display:none;padding:20px}
+.app.show{display:block}
+h1{text-align:center;margin-bottom:5px}h1 span{background:linear-gradient(90deg,#6c5ce7,#48dbfb);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sub{text-align:center;color:#666;margin-bottom:20px;font-size:14px}
+.board{display:flex;gap:15px;overflow-x:auto;padding-bottom:20px;min-height:70vh}
+.column{background:#1a1a3e;border-radius:14px;min-width:280px;width:280px;flex-shrink:0;display:flex;flex-direction:column}
+.column .header{padding:15px;font-weight:600;font-size:15px;border-bottom:1px solid #2a2a4e;display:flex;justify-content:space-between;align-items:center}
+.column .header .count{background:#2a2a4e;padding:2px 8px;border-radius:10px;font-size:12px;color:#888}
+.column .cards{flex:1;padding:10px;min-height:100px}
+.column .cards.dragover{background:rgba(108,92,231,0.05);border-radius:10px}
+.card{background:#0f0f23;border:1px solid #2a2a4e;border-radius:10px;padding:12px;margin-bottom:8px;cursor:grab;transition:.1s}
+.card:hover{border-color:#6c5ce7}
+.card:active{cursor:grabbing;opacity:0.8}
+.card h4{font-size:14px;margin-bottom:4px}
+.card p{font-size:12px;color:#888}
+.card .tag{display:inline-block;padding:2px 8px;border-radius:8px;font-size:10px;margin-top:6px}
+.card .tag.urgent{background:#3a1e2e;color:#e17055}
+.card .tag.normal{background:#1a3a2f;color:#00b894}
+.card .tag.low{background:#1a2a3e;color:#48dbfb}
+.column .add{padding:10px;border-top:1px solid #2a2a4e}
+.column .add button{width:100%;padding:8px;border:1px dashed #333;border-radius:8px;background:transparent;color:#666;cursor:pointer;font-size:13px}
+.column .add button:hover{border-color:#6c5ce7;color:#6c5ce7}
+.add-form{padding:10px;display:none}
+.add-form.show{display:block}
+.add-form input,.add-form select{width:100%;padding:8px;border:1px solid #333;border-radius:8px;background:#0f0f23;color:#fff;font-size:12px;margin-bottom:6px}
+.add-form input:focus{outline:none;border-color:#6c5ce7}
+.add-form .btns{display:flex;gap:6px}
+.add-form .btns button{flex:1;padding:6px;border:none;border-radius:6px;cursor:pointer;font-size:12px}
+.add-form .btns .save{background:#6c5ce7;color:#fff}.add-form .btns .cancel{background:#333;color:#fff}
+.colors{display:flex;gap:15px;justify-content:center;margin-bottom:15px}
+.colors .c{width:30px;height:30px;border-radius:8px;cursor:pointer;border:2px solid transparent}
+.colors .c.active{border-color:#fff}
+</style></head><body>
+<div class="onboard" id="onboard"><div class="ob">
+<h2>Kanban Board</h2><p style="color:#888;font-size:14px">Organize tasks visually</p>
+<div class="steps">
+<div class="s"><div class="n">1</div><div><h4>Add Tasks</h4><p>Click "+ Add Card" in any column. Give it a title, description, and priority level.</p></div></div>
+<div class="s"><div class="n">2</div><div><h4>Drag & Drop</h4><p>Drag cards between columns: To Do &#8594; In Progress &#8594; Done. This tracks your workflow.</p></div></div>
+<div class="s"><div class="n">3</div><div><h4>Stay Organized</h4><p>Use priority tags (Urgent/Normal/Low) to focus on what matters. Clear Done column weekly.</p></div></div>
+</div>
+<button onclick="start()">Open Board</button>
+<div class="skip" onclick="start()">Skip</div>
+</div></div>
+<div class="app" id="app">
+<h1><span>Kanban Board</span></h1><p class="sub">Drag cards between columns to track progress</p>
+<div class="board" id="board"></div></div>
+<script>
+var board=JSON.parse(localStorage.getItem('kb')||'null')||{
+todo:[{title:"Design landing page",desc:"Create wireframes and mockups",tag:"normal"},{title:"Fix login bug",desc:"Users can't login on mobile",tag:"urgent"}],
+doing:[{title:"Build API endpoints",desc:"REST API for user management",tag:"normal"}],
+done:[{title:"Setup repository",desc:"Initialize git and CI/CD",tag:"low"}]
+};
+var cols=[{key:'todo',name:'To Do',color:'#e17055'},{key:'doing',name:'In Progress',color:'#feca57'},{key:'done',name:'Done',color:'#00b894'}];
+var dragData=null;
+function start(){document.getElementById('onboard').classList.add('hide');document.getElementById('app').classList.add('show');localStorage.setItem('kb_seen','1');render()}
+if(localStorage.getItem('kb_seen')){document.getElementById('onboard').classList.add('hide');document.getElementById('app').classList.add('show')}
+function render(){
+document.getElementById('board').innerHTML=cols.map(function(col){
+var cards=board[col.key]||[];
+return '<div class="column"><div class="header"><span style="color:'+col.color+'">'+col.name+'</span><span class="count">'+cards.length+'</span></div><div class="cards" id="'+col.key+'" ondragover="event.preventDefault();this.classList.add(\'dragover\')" ondragleave="this.classList.remove(\'dragover\')" ondrop="drop(event,\''+col.key+'\')">'+cards.map(function(c,i){
+return '<div class="card" draggable="true" ondragstart="drag(event,\''+col.key+'\','+i+')"><h4>'+c.title+'</h4><p>'+(c.desc||'')+'</p><span class="tag '+(c.tag||'normal')+'">'+(c.tag||'normal')+'</span></div>';
+}).join('')+'</div><div class="add"><button onclick="showAdd(\''+col.key+'\')">+ Add Card</button></div><div class="add-form" id="form-'+col.key+'"><input type="text" id="title-'+col.key+'" placeholder="Card title"><input type="text" id="desc-'+col.key+'" placeholder="Description (optional)"><select id="tag-'+col.key+'"><option value="normal">Normal</option><option value="urgent">Urgent</option><option value="low">Low</option></select><div class="btns"><button class="save" onclick="saveCard(\''+col.key+'\')">Add</button><button class="cancel" onclick="hideAdd(\''+col.key+'\')">Cancel</button></div></div></div>';
+}).join('');
+save();
+}
+function drag(e,colKey,idx){e.dataTransfer.setData('text/plain','');dragData={col:colKey,idx:idx}}
+function drop(e,colKey){
+e.preventDefault();e.currentTarget.classList.remove('dragover');
+if(!dragData||dragData.col===colKey)return;
+var card=board[dragData.col].splice(dragData.idx,1)[0];
+board[colKey].push(card);render();
+}
+function showAdd(colKey){document.getElementById('form-'+colKey).classList.add('show');document.getElementById('title-'+colKey).focus()}
+function hideAdd(colKey){document.getElementById('form-'+colKey).classList.remove('show')}
+function saveCard(colKey){
+var title=document.getElementById('title-'+colKey).value;if(!title)return;
+var desc=document.getElementById('desc-'+colKey).value;var tag=document.getElementById('tag-'+colKey).value;
+board[colKey].push({title:title,desc:desc,tag:tag});render();
+}
+function save(){localStorage.setItem('kb',JSON.stringify(board))}
+render();
+</script></body></html>
